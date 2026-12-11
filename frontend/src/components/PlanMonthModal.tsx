@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { parseApiError } from '../utils/apiError';
 
@@ -32,9 +32,15 @@ interface PlannedAccount {
 
 interface MonthPlan {
   message: string;
+  target_month: string | null;
   target_label: string | null;
   bills: PlannedBill[];
   accounts: PlannedAccount[];
+}
+
+function currentMonthValue() {
+  const today = new Date();
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
 }
 
 interface PlanMonthModalProps {
@@ -46,24 +52,43 @@ interface PlanMonthModalProps {
 
 export default function PlanMonthModal({ show, token, onClose, onCreated }: PlanMonthModalProps) {
   const [plan, setPlan] = useState<MonthPlan | null>(null);
+  const [month, setMonth] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const appliedMonth = useRef('');
 
   useEffect(() => {
-    if (!show) return;
+    if (!show) {
+      appliedMonth.current = '';
+      setMonth('');
+      setPlan(null);
+      setError(null);
+      return;
+    }
+    if (!month) {
+      setMonth(currentMonthValue());
+      return;
+    }
+    if (month === appliedMonth.current) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
     setPlan(null);
-    axios.get('/api/month-plan/', { headers: { Authorization: `Bearer ${token}` } })
+    axios.get('/api/month-plan/', {
+      headers: { Authorization: `Bearer ${token}` },
+      params: month ? { month } : undefined,
+    })
       .then(response => {
-        if (!cancelled) setPlan(response.data);
+        if (cancelled) return;
+        setPlan(response.data);
+        appliedMonth.current = month;
       })
       .catch(loadError => {
         if (!cancelled) {
           const parsed = parseApiError(loadError);
           if (parsed.message) setError(parsed.message);
+          setPlan(null);
         }
       })
       .finally(() => {
@@ -72,7 +97,7 @@ export default function PlanMonthModal({ show, token, onClose, onCreated }: Plan
     return () => {
       cancelled = true;
     };
-  }, [show, token]);
+  }, [show, token, month]);
 
   if (!show) return null;
 
@@ -122,7 +147,20 @@ export default function PlanMonthModal({ show, token, onClose, onCreated }: Plan
           onClick={onClose}
           aria-label="Close"
         >✕</button>
-        <h2 className="font-bold text-xl mb-2">Plan next month</h2>
+        <h2 className="font-bold text-xl mb-2">Plan a month</h2>
+        <div className="form-control w-fit mb-4">
+          <label className="label py-1" htmlFor="plan-month">
+            <span className="label-text">Month to plan</span>
+          </label>
+          <input
+            id="plan-month"
+            type="month"
+            className="input input-bordered"
+            value={month}
+            aria-label="Month to plan"
+            onChange={event => setMonth(event.target.value)}
+          />
+        </div>
         {plan?.message && <p className="mb-4">{plan.message} Uncheck anything you do not want, then create the rest.</p>}
         {loading && <div className="flex justify-center py-8"><span className="loading loading-spinner loading-lg"></span></div>}
         {error && <div className="alert alert-error mb-4">{error}</div>}

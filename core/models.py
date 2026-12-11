@@ -26,10 +26,20 @@ class Category(models.Model):
 
 class BankAccount(models.Model):
     """Represents a user's bank account."""
+    PAY_ON_MY_PAYDAY = 'my_payday'
+    PAY_ON_HER_PAYDAY = 'her_payday'
+    PAY_ON_MONTH_START = 'month_start'
+    PAY_ON_CHOICES = [
+        (PAY_ON_MY_PAYDAY, 'My paydays'),
+        (PAY_ON_HER_PAYDAY, 'Her paydays'),
+        (PAY_ON_MONTH_START, 'First of the month'),
+    ]
+
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     name = models.CharField(max_length=100)
     font_color = models.CharField(max_length=20)
     url = models.URLField(blank=True, max_length=2083)
+    pay_on = models.CharField(max_length=20, choices=PAY_ON_CHOICES, default=PAY_ON_MY_PAYDAY)
 
     def __str__(self):
         return self.name

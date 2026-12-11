@@ -22,11 +22,20 @@ export interface BankAccountInstance {
   priority: number;
 }
 
+export const BANK_PAY_ON_OPTIONS = [
+  { value: 'my_payday', label: 'My paydays' },
+  { value: 'her_payday', label: 'Her paydays' },
+  { value: 'month_start', label: 'First of the month' },
+] as const;
+
+export type BankPayOn = (typeof BANK_PAY_ON_OPTIONS)[number]['value'];
+
 export interface BankAccount {
   id: number;
   name: string;
   font_color: string;
   url?: string;
+  pay_on?: BankPayOn;
 }
 
 export interface Bill {

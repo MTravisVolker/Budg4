@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { parseApiError, withInputError, type ApiFieldErrors } from '../utils/apiError';
 import FieldHint from './FieldHint';
+import { BANK_PAY_ON_OPTIONS } from '../types';
 
 interface AddBankAccountModalProps {
   show: boolean;
@@ -11,14 +12,14 @@ interface AddBankAccountModalProps {
 }
 
 const AddBankAccountModal: React.FC<AddBankAccountModalProps> = ({ show, onClose, token, onAdded }) => {
-  const [form, setForm] = useState({ name: '', font_color: '' });
+  const [form, setForm] = useState({ name: '', font_color: '', pay_on: 'my_payday' });
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ApiFieldErrors>({});
   const [formLoading, setFormLoading] = useState(false);
 
   if (!show) return null;
 
-  const handleFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     setFieldErrors(errors => ({ ...errors, [e.target.name]: '' }));
   };
@@ -29,7 +30,7 @@ const AddBankAccountModal: React.FC<AddBankAccountModalProps> = ({ show, onClose
     setFormLoading(true);
     axios.post('/api/bankaccounts/', form, { headers: { Authorization: `Bearer ${token}` } })
       .then(() => {
-        setForm({ name: '', font_color: '' });
+        setForm({ name: '', font_color: '', pay_on: 'my_payday' });
         setFormLoading(false);
         onClose();
         onAdded && onAdded();
@@ -59,6 +60,23 @@ const AddBankAccountModal: React.FC<AddBankAccountModalProps> = ({ show, onClose
             </label>
             <input id="bank-account-name" name="name" value={form.name} onChange={handleFormChange} required className={withInputError(fieldErrors, 'name')} />
             <FieldHint message={fieldErrors.name} />
+          </div>
+          <div className="form-control">
+            <label className="label" htmlFor="bank-account-pay-on">
+              <span className="label-text">Shows up on</span>
+            </label>
+            <select
+              id="bank-account-pay-on"
+              name="pay_on"
+              value={form.pay_on}
+              onChange={handleFormChange}
+              className="select select-bordered"
+            >
+              {BANK_PAY_ON_OPTIONS.map(option => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+            <span className="text-sm mt-1 opacity-70">My paydays and her paydays are every other Friday. First of the month is for accounts recorded once a month.</span>
           </div>
           <div className="form-control">
             <label className="label" htmlFor="bank-account-font-color-text">

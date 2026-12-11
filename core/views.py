@@ -8,6 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import Status, Recurrence, Category, BankAccount, BankAccountInstance, Bill, DueBill, AuditLog
+from .ai.grok import GrokError, answer_with_grok
 from .month_plan import build_month_plan, month_end, month_start, occurrence_date
 from .serializers import (
     StatusSerializer, RecurrenceSerializer, CategorySerializer, BankAccountSerializer,
@@ -106,6 +107,16 @@ def _parse_date(value, field_name):
         raise ValueError(f'{field_name} must be a YYYY-MM-DD date.')
 
 
+def _parse_month(value):
+    if value in (None, ''):
+        return None
+    try:
+        parsed = datetime.strptime(str(value).strip(), '%Y-%m')
+    except ValueError:
+        raise ValueError('Month must be YYYY-MM.')
+    return date(parsed.year, parsed.month, 1)
+
+
 def _parse_money(value, field_name):
     try:
         amount = Decimal(str(value))
@@ -118,6 +129,10 @@ class MonthPlanView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        try:
+            target = _parse_month(request.query_params.get('month'))
+        except ValueError as exc:
+            return Response({'detail': str(exc)}, status=400)
         user = request.user
         due_rows = list(DueBill.objects.filter(bill__user=user).select_related('bill'))
         account_rows = list(
@@ -144,6 +159,7 @@ class MonthPlanView(APIView):
                 'balance': row.balance,
                 'due_date': row.due_date,
                 'pay_date': row.pay_date,
+                'pay_on': row.bank_account.pay_on,
             }
             for row in account_rows
         ]
@@ -154,6 +170,7 @@ class MonthPlanView(APIView):
             {(row.bill_id, row.due_date) for row in due_rows},
             {(row.bank_account_id, row.due_date) for row in account_rows},
             upcoming.id if upcoming else None,
+            target=target,
         )
         return Response(plan)
 
@@ -242,3 +259,43 @@ class MonthPlanView(APIView):
             'start': start.isoformat(),
             'end': end.isoformat(),
         }, status=201)
+
+
+AI_PROVIDERS = {
+    'grok': answer_with_grok,
+}
+
+
+class AiChatView(APIView):
+    """Answer a budget question with the user's own model key. The key is not stored."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        provider = (request.data.get('provider') or 'grok').strip().lower()
+        answer_with = AI_PROVIDERS.get(provider)
+        if answer_with is None:
+            return Response({'detail': 'That AI provider is not available yet.'}, status=400)
+        api_key = str(request.data.get('api_key') or '').strip()
+        if not api_key:
+            return Response({'detail': 'Add your Grok API key to chat.'}, status=400)
+        messages = request.data.get('messages')
+        if not isinstance(messages, list) or not messages:
+            return Response({'detail': 'Send a question to ask.'}, status=400)
+        cleaned = []
+        for message in messages[-30:]:
+            if not isinstance(message, dict):
+                return Response({'detail': 'A chat message was not readable.'}, status=400)
+            role = message.get('role')
+            content = str(message.get('content') or '').strip()
+            if role not in ('user', 'assistant') or not content:
+                return Response({'detail': 'A chat message was not readable.'}, status=400)
+            if len(content) > 8000:
+                return Response({'detail': 'That message is too long.'}, status=400)
+            cleaned.append({'role': role, 'content': content})
+        if cleaned[-1]['role'] != 'user':
+            return Response({'detail': 'Send a question to ask.'}, status=400)
+        try:
+            answer = answer_with(request.user, api_key, cleaned)
+        except GrokError as exc:
+            return Response({'detail': str(exc)}, status=exc.status)
+        return Response({'answer': answer})

@@ -21,6 +21,7 @@ from core.views import (
     StatusViewSet, RecurrenceViewSet, CategoryViewSet, BankAccountViewSet,
     BankAccountInstanceViewSet, BillViewSet, DueBillViewSet, AuditLogViewSet,
     MonthPlanView,
+    AiChatView,
 )
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
@@ -40,6 +41,7 @@ router.register(r'auditlogs', AuditLogViewSet, basename='auditlog')
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/month-plan/', MonthPlanView.as_view(), name='month_plan'),
+    path('api/ai/chat/', AiChatView.as_view(), name='ai_chat'),
     path('api/', include(router.urls)),
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),

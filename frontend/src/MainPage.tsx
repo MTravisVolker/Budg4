@@ -15,6 +15,7 @@ import RenderAddStatusModal from './components/RenderAddStatusModal';
 import RenderAddRecurrenceModal from './components/RenderAddRecurrenceModal';
 import RenderAddCategoryModal from './components/RenderAddCategoryModal';
 import PlanMonthModal from './components/PlanMonthModal';
+import AiChat from './components/AiChat';
 import { useToast } from './components/ToastProvider';
 import { isFinishedDateEntry, parseMoneyOrZero } from './utils/format';
 import { parseApiError, type ApiFieldErrors } from './utils/apiError';
@@ -44,6 +45,16 @@ export type AddDueBillForm = {
   pay_date: string;
   status: string;
   priority: string;
+};
+
+const LEDGER_HEADERS = ['Type', 'Name', 'Pay Date', 'Due Date', 'Status', 'Account', 'Priority', 'Payment', 'Total Balance', ''];
+
+type PinnedHeader = {
+  clipLeft: number;
+  clipWidth: number;
+  offset: number;
+  height: number;
+  columns: number[];
 };
 
 const MainPage = ({ token }: MainPageProps) => {
@@ -81,6 +92,65 @@ const MainPage = ({ token }: MainPageProps) => {
   const [showAddRecurrenceModal, setShowAddRecurrenceModal] = useState(false);
   const [showAddCategoryModal, setShowAddCategoryModal] = useState(false);
   const [showPlanMonthModal, setShowPlanMonthModal] = useState(false);
+  const [pinnedHeader, setPinnedHeader] = useState<PinnedHeader | null>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
+
+  useEffect(() => {
+    if (loading) {
+      setPinnedHeader(null);
+      return;
+    }
+    const table = tableRef.current;
+    const scroller = table?.parentElement;
+    if (!table || !scroller) return;
+    let frame = 0;
+    const update = () => {
+      const head = table.tHead;
+      const headRow = head?.rows[0];
+      if (!head || !headRow) return;
+      const tableRect = table.getBoundingClientRect();
+      const headRect = head.getBoundingClientRect();
+      const scrollerRect = scroller.getBoundingClientRect();
+      const visible = headRect.bottom <= 0 && tableRect.bottom > headRect.height + 8;
+      if (!visible) {
+        setPinnedHeader(current => current === null ? current : null);
+        return;
+      }
+      const next: PinnedHeader = {
+        clipLeft: scrollerRect.left,
+        clipWidth: scrollerRect.width,
+        offset: tableRect.left - scrollerRect.left,
+        height: headRect.height,
+        columns: [...headRow.cells].map(cell => cell.getBoundingClientRect().width),
+      };
+      setPinnedHeader(current => {
+        if (
+          current
+          && current.clipLeft === next.clipLeft
+          && current.clipWidth === next.clipWidth
+          && current.offset === next.offset
+          && current.height === next.height
+          && current.columns.length === next.columns.length
+          && current.columns.every((width, index) => width === next.columns[index])
+        ) return current;
+        return next;
+      });
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      scroller.removeEventListener('scroll', onScroll);
+    };
+  }, [loading]);
 
   // Modal stack for navigation and restoration
   const setModalStack: React.Dispatch<React.SetStateAction<Array<{ modal: string; form: unknown; pendingField: string | null }>>> = useState<Array<{ modal: string; form: unknown; pendingField: string | null }>>([])[1];
@@ -410,7 +480,7 @@ const MainPage = ({ token }: MainPageProps) => {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-3xl font-bold">Main Table</h1>
         <div className="flex gap-2 items-center">
-          <button className="btn btn-accent" onClick={() => setShowPlanMonthModal(true)}>Plan next month</button>
+          <button className="btn btn-accent" onClick={() => setShowPlanMonthModal(true)}>Plan a month</button>
           <button className="btn btn-primary" onClick={() => setShowAddDueBillModal(true)}>Add Due Bill</button>
           <button className="btn btn-secondary" onClick={() => setShowAddBankInstanceModal(true)}>Add Bank Account Instance</button>
           <div className="relative" ref={dateRangeRef}>
@@ -547,20 +617,40 @@ const MainPage = ({ token }: MainPageProps) => {
       {error && <div className="alert alert-error mb-4">{error}</div>}
       {loading && <div className="flex justify-center"><span className="loading loading-spinner loading-lg"></span></div>}
       {!loading && (
+        <>
+        {pinnedHeader && (
+          <div
+            aria-hidden="true"
+            className="fixed top-0 z-30 overflow-hidden border-b border-base-content/10 bg-base-200 text-sm font-semibold text-base-content/60 shadow-[0_10px_16px_-14px_rgba(0,0,0,0.55)]"
+            style={{ left: pinnedHeader.clipLeft, width: pinnedHeader.clipWidth, height: pinnedHeader.height }}
+          >
+            <div className="flex h-full items-center" style={{ transform: `translateX(${pinnedHeader.offset}px)` }}>
+              {pinnedHeader.columns.map((width, index) => (
+                <div
+                  key={LEDGER_HEADERS[index] || 'actions'}
+                  className={`shrink-0 px-4 ${index === 7 || index === 8 ? 'text-right' : ''}`}
+                  style={{ width }}
+                >
+                  {LEDGER_HEADERS[index]}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="overflow-x-auto rounded-lg shadow">
-          <table className="table table-zebra w-full">
+          <table ref={tableRef} className={`ledger-table table table-zebra w-full${pinnedHeader ? ' is-stuck' : ''}`}>
             <thead>
               <tr>
-                <th>Type</th>
-                <th>Name</th>
-                <th>Pay Date</th>
-                <th>Due Date</th>
-                <th>Status</th>
-                <th>Account</th>
-                <th>Priority</th>
-                <th className="text-right">Payment</th>
-                <th className="text-right">Total Balance</th>
-                <th className="w-px text-center">
+                <th scope="col">Type</th>
+                <th scope="col">Name</th>
+                <th scope="col">Pay Date</th>
+                <th scope="col">Due Date</th>
+                <th scope="col">Status</th>
+                <th scope="col">Account</th>
+                <th scope="col">Priority</th>
+                <th scope="col" className="text-right">Payment</th>
+                <th scope="col" className="text-right">Total Balance</th>
+                <th scope="col" className="w-px text-center">
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
@@ -586,7 +676,9 @@ const MainPage = ({ token }: MainPageProps) => {
             </tbody>
           </table>
         </div>
+        </>
       )}
+      <AiChat token={token} />
     </div>
   );
 };
