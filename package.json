@@ -2,7 +2,7 @@
   "dependencies": {
     "date-fns": "^4.1.0",
     "react-date-range": "^2.0.1",
-    "react-router-dom": "^7.5.3"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.6.3",
