@@ -3,6 +3,7 @@ import axios from 'axios';
 import { parseApiError, withInputError, type ApiFieldErrors } from './utils/apiError';
 import { useToast } from './components/ToastProvider';
 import FieldHint from './components/FieldHint';
+import { BANK_PAY_ON_OPTIONS, type BankPayOn } from './types';
 
 // Bank Accounts management page for Budg SPA
 
@@ -11,7 +12,11 @@ interface BankAccount {
   name: string;
   font_color: string;
   url?: string;
+  pay_on?: BankPayOn;
 }
+
+const payOnLabel = (value?: string) =>
+  BANK_PAY_ON_OPTIONS.find(option => option.value === value)?.label || 'My paydays';
 
 interface BankAccountsPageProps {
   token: string;
@@ -24,7 +29,7 @@ const BankAccountsPage = ({ token }: BankAccountsPageProps) => {
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [editAccount, setEditAccount] = useState<BankAccount | null>(null);
-  const [form, setForm] = useState({ name: '', font_color: '', url: '' });
+  const [form, setForm] = useState({ name: '', font_color: '', url: '', pay_on: 'my_payday' });
   const [formError, setFormError] = useState<string | null>(null);
   const [formFieldErrors, setFormFieldErrors] = useState<ApiFieldErrors>({});
   const [formLoading, setFormLoading] = useState(false);
@@ -46,7 +51,7 @@ const BankAccountsPage = ({ token }: BankAccountsPageProps) => {
       });
   }, [token]);
 
-  const handleFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     setFormFieldErrors(errors => ({ ...errors, [e.target.name]: '' }));
   };
@@ -61,7 +66,7 @@ const BankAccountsPage = ({ token }: BankAccountsPageProps) => {
     req.then(() => {
       setShowModal(false);
       setEditAccount(null);
-      setForm({ name: '', font_color: '', url: '' });
+      setForm({ name: '', font_color: '', url: '', pay_on: 'my_payday' });
       setFormLoading(false);
       setLoading(true);
       setError(null);
@@ -84,7 +89,7 @@ const BankAccountsPage = ({ token }: BankAccountsPageProps) => {
   };
   const handleEdit = (account: BankAccount) => {
     setEditAccount(account);
-    setForm({ name: account.name, font_color: account.font_color, url: account.url || '' });
+    setForm({ name: account.name, font_color: account.font_color, url: account.url || '', pay_on: account.pay_on || 'my_payday' });
     setShowModal(true);
   };
   const handleDelete = (id: number) => {
@@ -106,7 +111,7 @@ const BankAccountsPage = ({ token }: BankAccountsPageProps) => {
     <div className="mb-8">
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-2xl font-bold">Bank Accounts</h2>
-        <button className="btn btn-primary btn-sm" onClick={() => { setShowModal(true); setEditAccount(null); setForm({ name: '', font_color: '', url: '' }); }}>Add Bank Account</button>
+        <button className="btn btn-primary btn-sm" onClick={() => { setShowModal(true); setEditAccount(null); setForm({ name: '', font_color: '', url: '', pay_on: 'my_payday' }); }}>Add Bank Account</button>
       </div>
       {loading && <div>Loading...</div>}
       {error && <div className="alert alert-error mb-2">{error}</div>}
@@ -116,6 +121,7 @@ const BankAccountsPage = ({ token }: BankAccountsPageProps) => {
             <thead>
               <tr>
                 <th className="font-bold">Name</th>
+                <th className="font-bold">Shows up on</th>
                 <th className="font-bold">Font Color</th>
                 <th className="font-bold">URL</th>
                 <th>Actions</th>
@@ -125,6 +131,7 @@ const BankAccountsPage = ({ token }: BankAccountsPageProps) => {
               {accounts.map(account => (
                 <tr key={account.id}>
                   <td style={{ color: account.font_color || '#000000', fontWeight: 'bold' }}>{account.name}</td>
+                  <td>{payOnLabel(account.pay_on)}</td>
                   <td>
                     <span style={{ background: account.font_color || '#000000', padding: '0.2em 0.8em', borderRadius: '4px', color: '#fff', fontWeight: 'bold' }}>{account.font_color}</span>
                   </td>
@@ -147,12 +154,12 @@ const BankAccountsPage = ({ token }: BankAccountsPageProps) => {
       )}
       {/* Bank Account Modal */}
       {showModal && (
-        <div className="modal modal-open z-50" onClick={() => { setShowModal(false); setEditAccount(null); setForm({ name: '', font_color: '', url: '' }); }}>
+        <div className="modal modal-open z-50" onClick={() => { setShowModal(false); setEditAccount(null); setForm({ name: '', font_color: '', url: '', pay_on: 'my_payday' }); }}>
           <div className="modal-box w-full max-w-lg relative" onClick={e => e.stopPropagation()}>
             <button
               type="button"
               className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-              onClick={() => { setShowModal(false); setEditAccount(null); setForm({ name: '', font_color: '', url: '' }); }}
+              onClick={() => { setShowModal(false); setEditAccount(null); setForm({ name: '', font_color: '', url: '', pay_on: 'my_payday' }); }}
               aria-label="Close"
             >✕</button>
             <h2 className="font-bold text-xl mb-4">{editAccount ? 'Edit' : 'Add'} Bank Account</h2>
@@ -163,6 +170,23 @@ const BankAccountsPage = ({ token }: BankAccountsPageProps) => {
                 </label>
                 <input name="name" value={form.name} onChange={handleFormChange} required className={withInputError(formFieldErrors, 'name')} />
                 <FieldHint message={formFieldErrors.name} />
+              </div>
+              <div className="form-control">
+                <label className="label" htmlFor="edit-bank-account-pay-on">
+                  <span className="label-text">Shows up on</span>
+                </label>
+                <select
+                  id="edit-bank-account-pay-on"
+                  name="pay_on"
+                  value={form.pay_on}
+                  onChange={handleFormChange}
+                  className="select select-bordered"
+                >
+                  {BANK_PAY_ON_OPTIONS.map(option => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+                <span className="text-sm mt-1 opacity-70">My paydays and her paydays are every other Friday. First of the month is for accounts recorded once a month.</span>
               </div>
               <div className="form-control">
                 <label className="label">

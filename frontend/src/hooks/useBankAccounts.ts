@@ -6,6 +6,7 @@ export interface BankAccount {
   id: number;
   name: string;
   font_color: string;
+  pay_on?: string;
 }
 
 export default function useBankAccounts(token: string) {

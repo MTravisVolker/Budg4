@@ -39,6 +39,10 @@ h1 {
   line-height: 1.1;
 }
 
+.ledger-table.is-stuck tbody tr {
+  scroll-margin-top: 3.5rem;
+}
+
 @media (prefers-color-scheme: light) {
   :root {
     color: #213547;

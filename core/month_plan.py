@@ -1,6 +1,11 @@
 import calendar
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
+
+PAY_ON_MY_PAYDAY = 'my_payday'
+PAY_ON_HER_PAYDAY = 'her_payday'
+PAY_ON_MONTH_START = 'month_start'
+PAYDAY_INTERVAL_DAYS = 14
 
 
 def add_months(value, months):
@@ -31,6 +36,37 @@ def _month_name(value):
     return value.strftime('%B %Y')
 
 
+def paydays_in_month(known_paydays, target_start):
+    """Fridays in the target month on the same every-other-Friday cadence."""
+    fridays = sorted({day for day in known_paydays if day is not None and day.weekday() == 4})
+    if not fridays:
+        return []
+    friday_set = set(fridays)
+    paired = [
+        day for day in fridays
+        if day - timedelta(days=PAYDAY_INTERVAL_DAYS) in friday_set
+        or day + timedelta(days=PAYDAY_INTERVAL_DAYS) in friday_set
+    ]
+    end = month_end(target_start)
+    cursor = (paired or fridays)[-1]
+    while cursor >= target_start:
+        cursor -= timedelta(days=PAYDAY_INTERVAL_DAYS)
+    cursor += timedelta(days=PAYDAY_INTERVAL_DAYS)
+    found = []
+    while cursor <= end:
+        found.append(cursor)
+        cursor += timedelta(days=PAYDAY_INTERVAL_DAYS)
+    return found
+
+
+def _schedule_phrase(pay_on):
+    if pay_on == PAY_ON_MONTH_START:
+        return 'Tracked on the first of the month.'
+    if pay_on == PAY_ON_HER_PAYDAY:
+        return 'Her payday.'
+    return 'My payday.'
+
+
 def _latest_substantial_month(dated):
     """Latest month with more than one row.
 
@@ -44,8 +80,32 @@ def _latest_substantial_month(dated):
     return date(year, month, 1)
 
 
-def build_month_plan(due_bills, account_instances, existing_bill_dates, existing_account_dates, upcoming_status_id):
-    """Propose next month's due bills and account balances from the previous two months."""
+def _empty_plan():
+    return {
+        'history_start': None,
+        'history_end': None,
+        'target_month': None,
+        'target_label': None,
+        'message': 'There are no bills or account balances to plan from yet.',
+        'bills': [],
+        'accounts': [],
+    }
+
+
+def build_month_plan(
+    due_bills,
+    account_instances,
+    existing_bill_dates,
+    existing_account_dates,
+    upcoming_status_id,
+    target=None,
+):
+    """Propose a month's due bills and account balances from the previous two months.
+
+    With no target, that month is the one after the latest month that has real data.
+    Pass target (any date in the month) to build that month instead, including the
+    month already in progress.
+    """
     dated = []
     for row in due_bills:
         when = occurrence_date(row['due_date'], row['pay_date'])
@@ -56,19 +116,16 @@ def build_month_plan(due_bills, account_instances, existing_bill_dates, existing
         if when:
             dated.append(when)
 
-    if not dated:
-        return {
-            'history_start': None,
-            'history_end': None,
-            'target_label': None,
-            'message': 'There are no bills or account balances to plan from yet.',
-            'bills': [],
-            'accounts': [],
-        }
-
-    recent_start = _latest_substantial_month(dated)
-    older_start = add_months(recent_start, -1)
-    target_start = add_months(recent_start, 1)
+    if target is not None:
+        target_start = month_start(target)
+        recent_start = add_months(target_start, -1)
+        older_start = add_months(target_start, -2)
+    elif not dated:
+        return _empty_plan()
+    else:
+        recent_start = _latest_substantial_month(dated)
+        older_start = add_months(recent_start, -1)
+        target_start = add_months(recent_start, 1)
     older_label = _month_name(older_start)
     recent_label = _month_name(recent_start)
     target_label = _month_name(target_start)
@@ -131,34 +188,43 @@ def build_month_plan(due_bills, account_instances, existing_bill_dates, existing
 
     accounts = []
     by_account = {}
+    fridays_by_schedule = {PAY_ON_MY_PAYDAY: [], PAY_ON_HER_PAYDAY: []}
     for row in account_instances:
+        pay_on = row.get('pay_on') or PAY_ON_MY_PAYDAY
         when = occurrence_date(row['due_date'], row['pay_date'])
+        if pay_on in fridays_by_schedule and when is not None and when.weekday() == 4:
+            fridays_by_schedule[pay_on].append(when)
         if in_month(when, recent_start) or in_month(when, older_start):
             by_account.setdefault(row['bank_account_id'], []).append(row)
 
     for account_id, rows in by_account.items():
         recent_rows = [row for row in rows if in_month(occurrence_date(row['due_date'], row['pay_date']), recent_start)]
-        if recent_rows:
-            sources = sorted(recent_rows, key=lambda row: occurrence_date(row['due_date'], row['pay_date']))
-            shift = 1
+        source = max(recent_rows or rows, key=lambda row: occurrence_date(row['due_date'], row['pay_date']))
+        pay_on = source.get('pay_on') or PAY_ON_MY_PAYDAY
+        if pay_on == PAY_ON_MONTH_START:
+            planned_dates = [target_start]
         else:
-            sources = [max(rows, key=lambda row: occurrence_date(row['due_date'], row['pay_date']))]
-            shift = 2
-        for source in sources:
-            due_date = add_months(source['due_date'], shift)
-            pay_date = add_months(source['pay_date'] or source['due_date'], shift)
-            already = (account_id, due_date) in existing_account_dates
-            if recent_rows:
-                note = f'Balance copied from {recent_label}. Update it when you know the new balance.'
-            else:
-                note = f'Last balance is from {older_label}, not {recent_label}.'
+            planned_dates = paydays_in_month(fridays_by_schedule.get(pay_on, []), target_start)
+        if planned_dates:
+            schedule_note = _schedule_phrase(pay_on)
+        else:
+            shift = 1 if recent_rows else 2
+            planned_dates = [add_months(source['pay_date'] or source['due_date'], shift)]
+            schedule_note = ''
+        if recent_rows:
+            balance_note = f'Balance copied from {recent_label}. Update it when you know the new balance.'
+        else:
+            balance_note = f'Last balance is from {older_label}, not {recent_label}.'
+        for pay_date in planned_dates:
+            already = (account_id, pay_date) in existing_account_dates
+            note = f'{schedule_note} {balance_note}'.strip()
             if already:
                 note = f'Already planned for {target_label}.'
             accounts.append({
                 'bank_account': account_id,
                 'name': source['name'],
                 'balance': _money(source['balance']),
-                'due_date': due_date.isoformat(),
+                'due_date': pay_date.isoformat(),
                 'pay_date': pay_date.isoformat(),
                 'status': None if already else upcoming_status_id,
                 'selected': bool(recent_rows) and not already,
@@ -189,6 +255,7 @@ def build_month_plan(due_bills, account_instances, existing_bill_dates, existing
     return {
         'history_start': older_start.isoformat(),
         'history_end': month_end(recent_start).isoformat(),
+        'target_month': target_start.strftime('%Y-%m'),
         'target_label': target_label,
         'message': f'Built from {older_label} and {recent_label}. New rows land in {target_label}.',
         'bills': bills,
