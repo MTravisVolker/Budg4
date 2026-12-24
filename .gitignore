@@ -9,6 +9,7 @@ __pycache__/
 *.egg
 *.env
 .env*
+!.env.example
 
 # Django
 *.sqlite3

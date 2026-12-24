@@ -54,16 +54,19 @@ export interface Status {
   id: number;
   name: string;
   highlight_color: string;
+  editable?: boolean;
 }
 
 export interface Recurrence {
   id: number;
   name: string;
   calculation?: string;
+  editable?: boolean;
 }
 
 export interface Category {
   id: number;
   name: string;
   url?: string;
+  editable?: boolean;
 } 

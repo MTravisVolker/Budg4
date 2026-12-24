@@ -10,6 +10,7 @@ interface Status {
   id: number;
   name: string;
   highlight_color: string;
+  editable?: boolean;
 }
 
 interface StatusesPageProps {
@@ -32,9 +33,7 @@ const StatusesPage = ({ token }: StatusesPageProps) => {
     if (!token) return;
     setStatusLoading(true);
     setStatusError(null);
-    axios.get('/api/statuses/', {
-      headers: { Authorization: `Bearer ${token}` }
-    })
+    axios.get('/api/statuses/')
       .then(res => {
         setStatuses(res.data);
         setStatusLoading(false);
@@ -55,8 +54,8 @@ const StatusesPage = ({ token }: StatusesPageProps) => {
     setStatusFieldErrors({});
     setStatusFormLoading(true);
     const req = editStatus
-      ? axios.put(`/api/statuses/${editStatus.id}/`, statusForm, { headers: { Authorization: `Bearer ${token}` } })
-      : axios.post('/api/statuses/', statusForm, { headers: { Authorization: `Bearer ${token}` } });
+      ? axios.put(`/api/statuses/${editStatus.id}/`, statusForm)
+      : axios.post('/api/statuses/', statusForm);
     req.then(() => {
       setShowStatusModal(false);
       setEditStatus(null);
@@ -64,7 +63,7 @@ const StatusesPage = ({ token }: StatusesPageProps) => {
       setStatusFormLoading(false);
       setStatusLoading(true);
       setStatusError(null);
-      axios.get('/api/statuses/', { headers: { Authorization: `Bearer ${token}` } })
+      axios.get('/api/statuses/')
         .then(res => {
           setStatuses(res.data);
           setStatusLoading(false);
@@ -89,7 +88,7 @@ const StatusesPage = ({ token }: StatusesPageProps) => {
   const handleDeleteStatus = (id: number) => {
     if (!window.confirm('Delete this status?')) return;
     setStatusLoading(true);
-    axios.delete(`/api/statuses/${id}/`, { headers: { Authorization: `Bearer ${token}` } })
+    axios.delete(`/api/statuses/${id}/`)
       .then(() => {
         setStatuses(statuses.filter(s => s.id !== id));
         setStatusLoading(false);
@@ -125,8 +124,14 @@ const StatusesPage = ({ token }: StatusesPageProps) => {
                   <td>{status.name}</td>
                   <td><span style={{ background: status.highlight_color, padding: '0.2em 0.8em', borderRadius: '4px', color: '#fff' }}>{status.highlight_color}</span></td>
                   <td>
-                    <button className="btn btn-xs btn-outline btn-info mr-2" onClick={() => handleEditStatus(status)}>Edit</button>
-                    <button className="btn btn-xs btn-outline btn-error" onClick={() => handleDeleteStatus(status.id)}>Delete</button>
+                    {status.editable === false ? (
+                      <span className="text-sm opacity-70">Shared</span>
+                    ) : (
+                      <>
+                        <button className="btn btn-xs btn-outline btn-info mr-2" onClick={() => handleEditStatus(status)}>Edit</button>
+                        <button className="btn btn-xs btn-outline btn-error" onClick={() => handleDeleteStatus(status.id)}>Delete</button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

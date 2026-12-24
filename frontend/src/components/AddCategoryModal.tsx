@@ -10,13 +10,13 @@ interface AddCategoryModalProps {
   onAdded?: () => void;
 }
 
-const AddCategoryModal: React.FC<AddCategoryModalProps> = ({ show, onClose, token, onAdded }) => {
+const AddCategoryModal: React.FC<AddCategoryModalProps> = ({ show, onClose, token: _token, onAdded }) => {
   const [form, setForm] = useState({ name: '' });
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ApiFieldErrors>({});
   const [formLoading, setFormLoading] = useState(false);
 
-  if (!show) return null;
+  if (!show || !_token) return null;
 
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -27,7 +27,7 @@ const AddCategoryModal: React.FC<AddCategoryModalProps> = ({ show, onClose, toke
     setFormError(null);
     setFieldErrors({});
     setFormLoading(true);
-    axios.post('/api/categories/', form, { headers: { Authorization: `Bearer ${token}` } })
+    axios.post('/api/categories/', form)
       .then(() => {
         setForm({ name: '' });
         setFormLoading(false);

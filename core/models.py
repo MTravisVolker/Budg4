@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 
 class Status(models.Model):
     """Represents the status of a Due Bill or Bank Account Instance (e.g., Paid, Upcoming)."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name='statuses')
     name = models.CharField(max_length=50)
     highlight_color = models.CharField(max_length=20)
 
@@ -11,6 +12,7 @@ class Status(models.Model):
 
 class Recurrence(models.Model):
     """Defines recurrence patterns for bills (e.g., monthly, annually)."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name='recurrences')
     name = models.CharField(max_length=50)
     calculation = models.CharField(max_length=100, null=True, blank=True)
 
@@ -19,6 +21,7 @@ class Recurrence(models.Model):
 
 class Category(models.Model):
     """Custom categories for bills (e.g., Utilities, Food)."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name='categories')
     name = models.CharField(max_length=50)
 
     def __str__(self):

@@ -2,8 +2,9 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
-from django.shortcuts import render
+from django.db.models import Q
 from rest_framework import viewsets
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -14,19 +15,49 @@ from .serializers import (
     StatusSerializer, RecurrenceSerializer, CategorySerializer, BankAccountSerializer,
     BankAccountInstanceSerializer, BillSerializer, DueBillSerializer, AuditLogSerializer
 )
+from .throttles import AiChatRateThrottle
 
 # Create your views here.
 
-# Global/shared models (no user filtering)
-class StatusViewSet(viewsets.ModelViewSet):
+class CatalogViewSet(viewsets.ModelViewSet):
+    """Shared catalog rows (user is null) plus rows owned by the signed-in user.
+
+    Only a staff user can change a shared row. Everyone else can add their own.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        return super().get_queryset().filter(Q(user=user) | Q(user__isnull=True))
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+    def _require_editable(self, instance):
+        if instance.user_id is None and not self.request.user.is_staff:
+            raise PermissionDenied('Shared entries can only be changed by an admin.')
+        if instance.user_id is not None and instance.user_id != self.request.user.id:
+            raise PermissionDenied('That entry is not yours.')
+
+    def perform_update(self, serializer):
+        self._require_editable(serializer.instance)
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        self._require_editable(instance)
+        instance.delete()
+
+
+class StatusViewSet(CatalogViewSet):
     queryset = Status.objects.all()
     serializer_class = StatusSerializer
 
-class RecurrenceViewSet(viewsets.ModelViewSet):
+class RecurrenceViewSet(CatalogViewSet):
     queryset = Recurrence.objects.all()
     serializer_class = RecurrenceSerializer
 
-class CategoryViewSet(viewsets.ModelViewSet):
+class CategoryViewSet(CatalogViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
 
@@ -85,15 +116,12 @@ class DueBillViewSet(viewsets.ModelViewSet):
             )
         return queryset
 
-class AuditLogViewSet(viewsets.ModelViewSet):
+class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = AuditLogSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         return AuditLog.objects.filter(user=self.request.user)
-
-    def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
 
 
 def _parse_date(value, field_name):
@@ -267,8 +295,9 @@ AI_PROVIDERS = {
 
 
 class AiChatView(APIView):
-    """Answer a budget question with the user's own model key. The key is not stored."""
+    """Answer a budget question with the user's own model key. The key is not stored or logged."""
     permission_classes = [IsAuthenticated]
+    throttle_classes = [AiChatRateThrottle]
 
     def post(self, request):
         provider = (request.data.get('provider') or 'grok').strip().lower()

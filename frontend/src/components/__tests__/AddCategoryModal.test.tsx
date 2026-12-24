@@ -111,9 +111,6 @@ describe('AddCategoryModal', () => {
         '/api/categories/',
         {
           name: 'Test Category',
-        },
-        {
-          headers: { Authorization: 'Bearer test-token' },
         }
       );
     });

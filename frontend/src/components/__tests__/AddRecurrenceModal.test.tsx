@@ -59,9 +59,6 @@ describe('AddRecurrenceModal', () => {
       {
         name: 'Monthly',
         interval: '30',
-      },
-      {
-        headers: { Authorization: 'Bearer test-token' },
       }
     );
     

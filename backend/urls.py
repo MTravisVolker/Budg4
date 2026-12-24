@@ -14,18 +14,22 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from pathlib import Path
+
+from django.conf import settings
 from django.contrib import admin
-from django.urls import path, include
+from django.http import FileResponse, Http404
+from django.urls import path, include, re_path
 from rest_framework.routers import DefaultRouter
+from core.auth_views import (
+    ChangePasswordView, CookieLoginView, CookieLogoutView, CookieRefreshView, CsrfView, SessionView,
+    TurnstileConfigView,
+)
 from core.views import (
     StatusViewSet, RecurrenceViewSet, CategoryViewSet, BankAccountViewSet,
     BankAccountInstanceViewSet, BillViewSet, DueBillViewSet, AuditLogViewSet,
     MonthPlanView,
     AiChatView,
-)
-from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
-    TokenRefreshView,
 )
 
 router = DefaultRouter()
@@ -39,10 +43,28 @@ router.register(r'duebills', DueBillViewSet, basename='duebill')
 router.register(r'auditlogs', AuditLogViewSet, basename='auditlog')
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path('api/csrf/', CsrfView.as_view(), name='csrf'),
+    path('api/turnstile/', TurnstileConfigView.as_view(), name='turnstile_config'),
+    path('api/session/', SessionView.as_view(), name='session'),
     path('api/month-plan/', MonthPlanView.as_view(), name='month_plan'),
     path('api/ai/chat/', AiChatView.as_view(), name='ai_chat'),
     path('api/', include(router.urls)),
-    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
-    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/token/', CookieLoginView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', CookieRefreshView.as_view(), name='token_refresh'),
+    path('api/token/logout/', CookieLogoutView.as_view(), name='token_logout'),
+    path('api/account/password/', ChangePasswordView.as_view(), name='change_password'),
 ]
+
+if settings.ADMIN_ENABLED:
+    urlpatterns.insert(0, path('admin/', admin.site.urls))
+
+
+def spa_index(request, resource=''):
+    index = Path(settings.BASE_DIR) / 'frontend' / 'dist' / 'index.html'
+    if not index.is_file():
+        raise Http404('The app is not built.')
+    return FileResponse(index.open('rb'), content_type='text/html')
+
+
+if (Path(settings.BASE_DIR) / 'frontend' / 'dist' / 'index.html').is_file():
+    urlpatterns.append(re_path(r'^(?!api/|admin/|static/).*$', spa_index))

@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { parseApiError } from '../utils/apiError';
 
-const KEY_STORAGE = 'budg.grokApiKey';
-
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -11,20 +9,12 @@ interface ChatMessage {
 
 const STARTER = 'What bills aren\'t listed this month that are listed in the past 6 months?';
 
-function readStoredKey() {
-  try {
-    return localStorage.getItem(KEY_STORAGE) || '';
-  } catch {
-    return '';
-  }
-}
-
-export default function AiChat({ token }: { token: string }) {
+export default function AiChat({ token: _token }: { token: string }) {
   const [open, setOpen] = useState(false);
-  const [apiKey, setApiKey] = useState(readStoredKey);
-  const [keyDraft, setKeyDraft] = useState(readStoredKey);
+  const [apiKey, setApiKey] = useState('');
+  const [keyDraft, setKeyDraft] = useState('');
   const [showKey, setShowKey] = useState(false);
-  const [editingKey, setEditingKey] = useState(!readStoredKey());
+  const [editingKey, setEditingKey] = useState(true);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -54,22 +44,16 @@ export default function AiChat({ token }: { token: string }) {
     const next = keyDraft.trim();
     setApiKey(next);
     setKeyDraft(next);
-    try {
-      if (next) localStorage.setItem(KEY_STORAGE, next);
-      else localStorage.removeItem(KEY_STORAGE);
-    } catch {
-      // The browser can block storage. The key still works for this session.
-    }
     setEditingKey(!next);
     setShowKey(false);
   };
 
   const ask = async (question: string) => {
     const content = question.trim();
-    if (!content || sending) return;
+    if (!_token || !content || sending) return;
     if (!apiKey) {
       setEditingKey(true);
-      setError('Add your Grok API key first. It stays in this browser.');
+      setError('Add your Grok API key first. It stays in this tab until you refresh.');
       return;
     }
     const nextMessages: ChatMessage[] = [...messages, { role: 'user', content }];
@@ -83,7 +67,6 @@ export default function AiChat({ token }: { token: string }) {
         api_key: apiKey,
         messages: nextMessages,
       }, {
-        headers: { Authorization: `Bearer ${token}` },
         timeout: 130000,
       });
       setMessages([...nextMessages, { role: 'assistant', content: response.data.answer }]);
@@ -105,7 +88,7 @@ export default function AiChat({ token }: { token: string }) {
           <header className="flex items-start justify-between gap-3 border-b border-base-300 px-4 py-3">
             <div>
               <h2 className="font-bold">Ask Budg</h2>
-              <p className="text-xs opacity-70">Grok answers from your budget. The key stays in this browser.</p>
+              <p className="text-xs opacity-70">Grok answers from your budget. The key stays in this tab until you refresh, and your bills are sent to xAI to answer.</p>
             </div>
             <button type="button" className="btn btn-sm btn-ghost btn-circle" onClick={() => setOpen(false)} aria-label="Close chat">✕</button>
           </header>
@@ -135,7 +118,7 @@ export default function AiChat({ token }: { token: string }) {
               </form>
             ) : (
               <div className="flex items-center justify-between gap-2">
-                <span>Grok key saved on this browser</span>
+                <span>Grok key saved for this tab</span>
                 <button type="button" className="btn btn-xs btn-ghost" onClick={() => setEditingKey(true)}>Change</button>
               </div>
             )}

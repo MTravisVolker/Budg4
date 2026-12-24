@@ -17,6 +17,16 @@ def _money(value):
     return f'{Decimal(value):.2f}'
 
 
+def _visible_name(related, user):
+    """Hide a related label when the row belongs to a different user."""
+    if related is None:
+        return None
+    owner_id = getattr(related, 'user_id', None)
+    if owner_id is not None and owner_id != user.id:
+        return None
+    return related.name
+
+
 def _parse_month(value, today):
     if not value:
         return today.replace(day=1)
@@ -80,7 +90,7 @@ def bills_missing_from_period(user, month=None, months_back=6, today=None):
             'bill': latest.bill.name,
             'last_listed': when.isoformat(),
             'last_amount_due': _money(latest.amount_due),
-            'draft_account': latest.draft_account.name if latest.draft_account_id else None,
+            'draft_account': _visible_name(latest.draft_account, user),
             'times_in_lookback': len(occurrences),
         })
     missing.sort(key=lambda row: row['bill'].lower())
@@ -102,9 +112,9 @@ def list_bills(user):
                 'name': bill.name,
                 'default_amount_due': _money(bill.default_amount_due),
                 'total_balance': _money(bill.total_balance),
-                'category': bill.category.name if bill.category_id else None,
-                'recurrence': bill.recurrence.name if bill.recurrence_id else None,
-                'draft_account': bill.draft_account.name if bill.draft_account_id else None,
+                'category': _visible_name(bill.category, user),
+                'recurrence': _visible_name(bill.recurrence, user),
+                'draft_account': _visible_name(bill.draft_account, user),
                 'priority': bill.priority,
             }
             for bill in bills.order_by('name')
@@ -143,8 +153,8 @@ def search_due_bills(user, start_date=None, end_date=None, bill=None, limit=100)
             'due_date': row.due_date.isoformat(),
             'pay_date': row.pay_date.isoformat() if row.pay_date else None,
             'listed_on': when.isoformat() if when else None,
-            'status': row.status.name if row.status_id else None,
-            'draft_account': row.draft_account.name if row.draft_account_id else None,
+            'status': _visible_name(row.status, user),
+            'draft_account': _visible_name(row.draft_account, user),
             'priority': row.priority,
         })
     page, truncated, total = _clip(matched, limit)
@@ -170,7 +180,7 @@ def search_balances(user, start_date=None, end_date=None, account=None, limit=10
             'due_date': row.due_date.isoformat(),
             'pay_date': row.pay_date.isoformat() if row.pay_date else None,
             'listed_on': when.isoformat() if when else None,
-            'status': row.status.name if row.status_id else None,
+            'status': _visible_name(row.status, user),
         })
     page, truncated, total = _clip(matched, limit)
     return {'total': total, 'truncated': truncated, 'balances': page}

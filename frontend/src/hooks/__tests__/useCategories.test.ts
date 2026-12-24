@@ -45,9 +45,7 @@ describe('useCategories', () => {
       await new Promise(resolve => setTimeout(resolve, 0));
     });
 
-    expect(axios.get).toHaveBeenCalledWith('/api/categories/', {
-      headers: { Authorization: `Bearer ${mockToken}` }
-    });
+    expect(axios.get).toHaveBeenCalledWith('/api/categories/');
     expect(result.current.categories).toEqual(mockCategories);
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBeNull();

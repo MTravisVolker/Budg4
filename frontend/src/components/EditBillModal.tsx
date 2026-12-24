@@ -3,11 +3,6 @@ import axios from 'axios';
 import { parseApiError, withInputError } from '../utils/apiError';
 import FieldHint from './FieldHint';
 
-// Configure axios defaults
-axios.defaults.baseURL = 'http://localhost:8000';
-axios.defaults.headers.common['Content-Type'] = 'application/json';
-axios.defaults.withCredentials = true; // Enable sending cookies if needed
-
 interface EditBillModalProps {
   show: boolean;
   onClose: () => void;
@@ -31,7 +26,7 @@ interface EditBillModalProps {
 
 const MAX_URL_LENGTH = 2083;
 
-const EditBillModal: React.FC<EditBillModalProps> = ({ show, onClose, token, bill, accounts, categories, recurrences, onSaved }) => {
+const EditBillModal: React.FC<EditBillModalProps> = ({ show, onClose, token: _token, bill, accounts, categories, recurrences, onSaved }) => {
   const [form, setForm] = useState({
     name: '',
     default_amount_due: '',
@@ -61,7 +56,7 @@ const EditBillModal: React.FC<EditBillModalProps> = ({ show, onClose, token, bil
     }
   }, [bill]);
 
-  if (!show) return null;
+  if (!show || !_token || !bill) return null;
 
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -96,7 +91,6 @@ const EditBillModal: React.FC<EditBillModalProps> = ({ show, onClose, token, bil
       priority: form.priority ? parseInt(form.priority) : 0,
     }, {
       headers: { 
-        'Authorization': `Bearer ${token}`,
         'Accept': 'application/json'
       }
     })

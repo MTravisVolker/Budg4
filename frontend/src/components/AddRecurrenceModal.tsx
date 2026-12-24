@@ -10,13 +10,13 @@ interface AddRecurrenceModalProps {
   onAdded?: () => void;
 }
 
-const AddRecurrenceModal: React.FC<AddRecurrenceModalProps> = ({ show, onClose, token, onAdded }) => {
+const AddRecurrenceModal: React.FC<AddRecurrenceModalProps> = ({ show, onClose, token: _token, onAdded }) => {
   const [form, setForm] = useState({ name: '', interval: '' });
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ApiFieldErrors>({});
   const [formLoading, setFormLoading] = useState(false);
 
-  if (!show) return null;
+  if (!show || !_token) return null;
 
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -27,7 +27,7 @@ const AddRecurrenceModal: React.FC<AddRecurrenceModalProps> = ({ show, onClose, 
     setFormError(null);
     setFieldErrors({});
     setFormLoading(true);
-    axios.post('/api/recurrences/', form, { headers: { Authorization: `Bearer ${token}` } })
+    axios.post('/api/recurrences/', form)
       .then(() => {
         setForm({ name: '', interval: '' });
         setFormLoading(false);

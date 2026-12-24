@@ -45,9 +45,7 @@ describe('useRecurrences', () => {
       await new Promise(resolve => setTimeout(resolve, 0));
     });
 
-    expect(axios.get).toHaveBeenCalledWith('/api/recurrences/', {
-      headers: { Authorization: `Bearer ${mockToken}` }
-    });
+    expect(axios.get).toHaveBeenCalledWith('/api/recurrences/');
     expect(result.current.recurrences).toEqual(mockRecurrences);
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBeNull();

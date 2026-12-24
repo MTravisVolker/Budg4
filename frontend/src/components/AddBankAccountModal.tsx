@@ -11,13 +11,13 @@ interface AddBankAccountModalProps {
   onAdded?: () => void;
 }
 
-const AddBankAccountModal: React.FC<AddBankAccountModalProps> = ({ show, onClose, token, onAdded }) => {
+const AddBankAccountModal: React.FC<AddBankAccountModalProps> = ({ show, onClose, token: _token, onAdded }) => {
   const [form, setForm] = useState({ name: '', font_color: '', pay_on: 'my_payday' });
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ApiFieldErrors>({});
   const [formLoading, setFormLoading] = useState(false);
 
-  if (!show) return null;
+  if (!show || !_token) return null;
 
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -28,7 +28,7 @@ const AddBankAccountModal: React.FC<AddBankAccountModalProps> = ({ show, onClose
     setFormError(null);
     setFieldErrors({});
     setFormLoading(true);
-    axios.post('/api/bankaccounts/', form, { headers: { Authorization: `Bearer ${token}` } })
+    axios.post('/api/bankaccounts/', form)
       .then(() => {
         setForm({ name: '', font_color: '', pay_on: 'my_payday' });
         setFormLoading(false);

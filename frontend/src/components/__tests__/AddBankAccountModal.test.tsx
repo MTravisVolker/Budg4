@@ -63,9 +63,6 @@ describe('AddBankAccountModal', () => {
         name: 'Test Bank',
         font_color: '#000000',
         pay_on: 'my_payday',
-      },
-      {
-        headers: { Authorization: `Bearer ${mockToken}` },
       }
     );
     

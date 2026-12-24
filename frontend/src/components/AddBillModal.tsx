@@ -18,7 +18,7 @@ interface AddBillModalProps {
   onAddRecurrence?: () => void;
 }
 
-const AddBillModal: React.FC<AddBillModalProps> = ({ show, onClose, token, accounts, categories, recurrences, onAdded, onAddAccount, onAddCategory, onAddRecurrence }) => {
+const AddBillModal: React.FC<AddBillModalProps> = ({ show, onClose, token: _token, accounts, categories, recurrences, onAdded, onAddAccount, onAddCategory, onAddRecurrence }) => {
   const [form, setForm] = useState({
     name: '',
     default_amount_due: '',
@@ -33,7 +33,7 @@ const AddBillModal: React.FC<AddBillModalProps> = ({ show, onClose, token, accou
   const [formLoading, setFormLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ [key: string]: string }>({});
 
-  if (!show) return null;
+  if (!show || !_token) return null;
 
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     if (e.target.value === '__add__') {
@@ -88,7 +88,6 @@ const AddBillModal: React.FC<AddBillModalProps> = ({ show, onClose, token, accou
         priority: form.priority ? parseInt(form.priority) : 0,
       }, {
         headers: { 
-          'Authorization': `Bearer ${token}`,
           'Accept': 'application/json'
         }
       });

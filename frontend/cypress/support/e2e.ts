@@ -1,6 +1,23 @@
 // Import commands.js using CommonJS syntax:
 require('./commands');
 
+beforeEach(() => {
+  cy.intercept('GET', 'https://challenges.cloudflare.com/turnstile/v0/api.js*', {
+    statusCode: 200,
+    headers: { 'content-type': 'application/javascript' },
+    body: [
+      'window.turnstile = {',
+      '  render: function (_element, options) {',
+      '    options.callback("XXXX.DUMMY.TOKEN.XXXX");',
+      '    return "widget";',
+      '  },',
+      '  reset: function () {},',
+      '  remove: function () {}',
+      '};',
+    ].join('\n'),
+  });
+});
+
 // Hide fetch/XHR requests from command log
 const app = window.top;
 if (app) {

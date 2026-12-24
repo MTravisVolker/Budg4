@@ -17,9 +17,7 @@ export default function useRecurrences(token: string) {
     if (!token) return;
     setLoading(true);
     setError(null);
-    axios.get('/api/recurrences/', {
-      headers: { Authorization: `Bearer ${token}` }
-    })
+    axios.get('/api/recurrences/')
       .then(res => {
         setRecurrences(res.data);
         setLoading(false);

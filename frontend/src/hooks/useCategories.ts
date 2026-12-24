@@ -16,9 +16,7 @@ export default function useCategories(token: string) {
     if (!token) return;
     setLoading(true);
     setError(null);
-    axios.get('/api/categories/', {
-      headers: { Authorization: `Bearer ${token}` }
-    })
+    axios.get('/api/categories/')
       .then(res => {
         setCategories(res.data);
         setLoading(false);

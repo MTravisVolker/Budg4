@@ -54,9 +54,6 @@ describe('AddStatusModal', () => {
       {
         name: 'Test Status',
         highlight_color: '#FF0000',
-      },
-      {
-        headers: { Authorization: 'Bearer test-token' },
       }
     );
     expect(mockProps.onAdded).toHaveBeenCalled();

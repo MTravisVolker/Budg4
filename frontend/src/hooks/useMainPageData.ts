@@ -62,13 +62,13 @@ export default function useMainPageData(token: string) {
       params.append('end_date', dateRange.end);
     }
     return Promise.all([
-      axios.get(`/api/duebills/?${params.toString()}`, { headers: { Authorization: `Bearer ${token}` } }),
-      axios.get(`/api/bankaccountinstances/?${params.toString()}`, { headers: { Authorization: `Bearer ${token}` } }),
-      axios.get('/api/bankaccounts/', { headers: { Authorization: `Bearer ${token}` } }),
-      axios.get('/api/bills/', { headers: { Authorization: `Bearer ${token}` } }),
-      axios.get('/api/statuses/', { headers: { Authorization: `Bearer ${token}` } }),
-      axios.get('/api/recurrences/', { headers: { Authorization: `Bearer ${token}` } }),
-      axios.get('/api/categories/', { headers: { Authorization: `Bearer ${token}` } }),
+      axios.get(`/api/duebills/?${params.toString()}`),
+      axios.get(`/api/bankaccountinstances/?${params.toString()}`),
+      axios.get('/api/bankaccounts/'),
+      axios.get('/api/bills/'),
+      axios.get('/api/statuses/'),
+      axios.get('/api/recurrences/'),
+      axios.get('/api/categories/'),
     ])
       .then(([dueBillsRes, bankInstancesRes, accountsRes, billsRes, statusesRes, recurrencesRes, categoriesRes]) => {
         setDueBills(dueBillsRes.data);

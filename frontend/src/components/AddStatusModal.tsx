@@ -10,13 +10,13 @@ interface AddStatusModalProps {
   onAdded?: () => void;
 }
 
-const AddStatusModal: React.FC<AddStatusModalProps> = ({ show, onClose, token, onAdded }) => {
+const AddStatusModal: React.FC<AddStatusModalProps> = ({ show, onClose, token: _token, onAdded }) => {
   const [form, setForm] = useState({ name: '', highlight_color: '' });
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ApiFieldErrors>({});
   const [formLoading, setFormLoading] = useState(false);
 
-  if (!show) return null;
+  if (!show || !_token) return null;
 
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -27,7 +27,7 @@ const AddStatusModal: React.FC<AddStatusModalProps> = ({ show, onClose, token, o
     setFormError(null);
     setFieldErrors({});
     setFormLoading(true);
-    axios.post('/api/statuses/', form, { headers: { Authorization: `Bearer ${token}` } })
+    axios.post('/api/statuses/', form)
       .then(() => {
         setForm({ name: '', highlight_color: '' });
         setFormLoading(false);

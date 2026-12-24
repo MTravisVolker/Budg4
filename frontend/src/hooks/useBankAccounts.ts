@@ -18,9 +18,7 @@ export default function useBankAccounts(token: string) {
     if (!token) return;
     setLoading(true);
     setError(null);
-    axios.get('/api/bankaccounts/', {
-      headers: { Authorization: `Bearer ${token}` }
-    })
+    axios.get('/api/bankaccounts/')
       .then(res => {
         setAccounts(res.data);
         setLoading(false);

@@ -9,6 +9,7 @@ import FieldHint from './components/FieldHint';
 interface Category {
   id: number;
   name: string;
+  editable?: boolean;
 }
 
 interface CategoriesPageProps {
@@ -31,9 +32,7 @@ const CategoriesPage = ({ token }: CategoriesPageProps) => {
     if (!token) return;
     setLoading(true);
     setError(null);
-    axios.get('/api/categories/', {
-      headers: { Authorization: `Bearer ${token}` }
-    })
+    axios.get('/api/categories/')
       .then(res => {
         setCategories(res.data);
         setLoading(false);
@@ -54,8 +53,8 @@ const CategoriesPage = ({ token }: CategoriesPageProps) => {
     setFormFieldErrors({});
     setFormLoading(true);
     const req = editCategory
-      ? axios.put(`/api/categories/${editCategory.id}/`, form, { headers: { Authorization: `Bearer ${token}` } })
-      : axios.post('/api/categories/', form, { headers: { Authorization: `Bearer ${token}` } });
+      ? axios.put(`/api/categories/${editCategory.id}/`, form)
+      : axios.post('/api/categories/', form);
     req.then(() => {
       setShowModal(false);
       setEditCategory(null);
@@ -63,7 +62,7 @@ const CategoriesPage = ({ token }: CategoriesPageProps) => {
       setFormLoading(false);
       setLoading(true);
       setError(null);
-      axios.get('/api/categories/', { headers: { Authorization: `Bearer ${token}` } })
+      axios.get('/api/categories/')
         .then(res => {
           setCategories(res.data);
           setLoading(false);
@@ -88,7 +87,7 @@ const CategoriesPage = ({ token }: CategoriesPageProps) => {
   const handleDelete = (id: number) => {
     if (!window.confirm('Delete this category?')) return;
     setLoading(true);
-    axios.delete(`/api/categories/${id}/`, { headers: { Authorization: `Bearer ${token}` } })
+    axios.delete(`/api/categories/${id}/`)
       .then(() => {
         setCategories(categories.filter(c => c.id !== id));
         setLoading(false);
@@ -122,8 +121,14 @@ const CategoriesPage = ({ token }: CategoriesPageProps) => {
                 <tr key={category.id}>
                   <td>{category.name}</td>
                   <td>
-                    <button className="btn btn-xs btn-outline btn-info mr-2" onClick={() => handleEdit(category)}>Edit</button>
-                    <button className="btn btn-xs btn-outline btn-error" onClick={() => handleDelete(category.id)}>Delete</button>
+                    {category.editable === false ? (
+                      <span className="text-sm opacity-70">Shared</span>
+                    ) : (
+                      <>
+                        <button className="btn btn-xs btn-outline btn-info mr-2" onClick={() => handleEdit(category)}>Edit</button>
+                        <button className="btn btn-xs btn-outline btn-error" onClick={() => handleDelete(category.id)}>Delete</button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

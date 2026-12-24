@@ -10,6 +10,7 @@ interface Recurrence {
   id: number;
   name: string;
   interval: string;
+  editable?: boolean;
 }
 
 interface RecurrencesPageProps {
@@ -32,9 +33,7 @@ const RecurrencesPage = ({ token }: RecurrencesPageProps) => {
     if (!token) return;
     setLoading(true);
     setError(null);
-    axios.get('/api/recurrences/', {
-      headers: { Authorization: `Bearer ${token}` }
-    })
+    axios.get('/api/recurrences/')
       .then(res => {
         setRecurrences(res.data);
         setLoading(false);
@@ -55,8 +54,8 @@ const RecurrencesPage = ({ token }: RecurrencesPageProps) => {
     setFormFieldErrors({});
     setFormLoading(true);
     const req = editRecurrence
-      ? axios.put(`/api/recurrences/${editRecurrence.id}/`, form, { headers: { Authorization: `Bearer ${token}` } })
-      : axios.post('/api/recurrences/', form, { headers: { Authorization: `Bearer ${token}` } });
+      ? axios.put(`/api/recurrences/${editRecurrence.id}/`, form)
+      : axios.post('/api/recurrences/', form);
     req.then(() => {
       setShowModal(false);
       setEditRecurrence(null);
@@ -64,7 +63,7 @@ const RecurrencesPage = ({ token }: RecurrencesPageProps) => {
       setFormLoading(false);
       setLoading(true);
       setError(null);
-      axios.get('/api/recurrences/', { headers: { Authorization: `Bearer ${token}` } })
+      axios.get('/api/recurrences/')
         .then(res => {
           setRecurrences(res.data);
           setLoading(false);
@@ -89,7 +88,7 @@ const RecurrencesPage = ({ token }: RecurrencesPageProps) => {
   const handleDelete = (id: number) => {
     if (!window.confirm('Delete this recurrence?')) return;
     setLoading(true);
-    axios.delete(`/api/recurrences/${id}/`, { headers: { Authorization: `Bearer ${token}` } })
+    axios.delete(`/api/recurrences/${id}/`)
       .then(() => {
         setRecurrences(recurrences.filter(r => r.id !== id));
         setLoading(false);
@@ -125,8 +124,14 @@ const RecurrencesPage = ({ token }: RecurrencesPageProps) => {
                   <td>{recurrence.name}</td>
                   <td>{recurrence.interval}</td>
                   <td>
-                    <button className="btn btn-xs btn-outline btn-info mr-2" onClick={() => handleEdit(recurrence)}>Edit</button>
-                    <button className="btn btn-xs btn-outline btn-error" onClick={() => handleDelete(recurrence.id)}>Delete</button>
+                    {recurrence.editable === false ? (
+                      <span className="text-sm opacity-70">Shared</span>
+                    ) : (
+                      <>
+                        <button className="btn btn-xs btn-outline btn-info mr-2" onClick={() => handleEdit(recurrence)}>Edit</button>
+                        <button className="btn btn-xs btn-outline btn-error" onClick={() => handleDelete(recurrence.id)}>Delete</button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

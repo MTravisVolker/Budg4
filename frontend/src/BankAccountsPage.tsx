@@ -38,9 +38,7 @@ const BankAccountsPage = ({ token }: BankAccountsPageProps) => {
     if (!token) return;
     setLoading(true);
     setError(null);
-    axios.get('/api/bankaccounts/', {
-      headers: { Authorization: `Bearer ${token}` }
-    })
+    axios.get('/api/bankaccounts/')
       .then(res => {
         setAccounts(res.data);
         setLoading(false);
@@ -61,8 +59,8 @@ const BankAccountsPage = ({ token }: BankAccountsPageProps) => {
     setFormFieldErrors({});
     setFormLoading(true);
     const req = editAccount
-      ? axios.put(`/api/bankaccounts/${editAccount.id}/`, form, { headers: { Authorization: `Bearer ${token}` } })
-      : axios.post('/api/bankaccounts/', form, { headers: { Authorization: `Bearer ${token}` } });
+      ? axios.put(`/api/bankaccounts/${editAccount.id}/`, form)
+      : axios.post('/api/bankaccounts/', form);
     req.then(() => {
       setShowModal(false);
       setEditAccount(null);
@@ -70,7 +68,7 @@ const BankAccountsPage = ({ token }: BankAccountsPageProps) => {
       setFormLoading(false);
       setLoading(true);
       setError(null);
-      axios.get('/api/bankaccounts/', { headers: { Authorization: `Bearer ${token}` } })
+      axios.get('/api/bankaccounts/')
         .then(res => {
           setAccounts(res.data);
           setLoading(false);
@@ -95,7 +93,7 @@ const BankAccountsPage = ({ token }: BankAccountsPageProps) => {
   const handleDelete = (id: number) => {
     if (!window.confirm('Delete this bank account?')) return;
     setLoading(true);
-    axios.delete(`/api/bankaccounts/${id}/`, { headers: { Authorization: `Bearer ${token}` } })
+    axios.delete(`/api/bankaccounts/${id}/`)
       .then(() => {
         setAccounts(accounts.filter(a => a.id !== id));
         setLoading(false);

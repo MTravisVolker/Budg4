@@ -76,7 +76,6 @@ export default function PlanMonthModal({ show, token, onClose, onCreated }: Plan
     setError(null);
     setPlan(null);
     axios.get('/api/month-plan/', {
-      headers: { Authorization: `Bearer ${token}` },
       params: month ? { month } : undefined,
     })
       .then(response => {
@@ -126,9 +125,7 @@ export default function PlanMonthModal({ show, token, onClose, onCreated }: Plan
     setSaving(true);
     setError(null);
     try {
-      const response = await axios.post('/api/month-plan/', { bills, accounts }, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await axios.post('/api/month-plan/', { bills, accounts });
       onCreated({ start: response.data.start, end: response.data.end });
     } catch (saveError) {
       const parsed = parseApiError(saveError);

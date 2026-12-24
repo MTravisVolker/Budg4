@@ -32,7 +32,7 @@ describe('useBills', () => {
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 0));
     });
-    expect(mockedAxios.get).toHaveBeenCalledWith('/api/bills/', { headers: { Authorization: `Bearer ${mockToken}` } });
+    expect(mockedAxios.get).toHaveBeenCalledWith('/api/bills/');
     expect(result.current.bills).toEqual(mockBills);
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBeNull();

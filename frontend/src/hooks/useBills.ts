@@ -12,9 +12,7 @@ export default function useBills(token: string) {
     if (!token) return;
     setLoading(true);
     setError(null);
-    axios.get('/api/bills/', {
-      headers: { Authorization: `Bearer ${token}` }
-    })
+    axios.get('/api/bills/')
       .then(res => {
         setBills(res.data);
         setLoading(false);
