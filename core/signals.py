@@ -10,7 +10,22 @@ from django.contrib.auth.models import AnonymousUser
 from django.contrib.auth import get_user_model
 import decimal
 import datetime
+from contextvars import ContextVar
 User = get_user_model()
+
+_skip_audit = ContextVar('skip_audit', default=False)
+
+
+class skip_audit_logging:
+    """Pause audit rows while an account and its budget are being removed."""
+
+    def __enter__(self):
+        self._token = _skip_audit.set(True)
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        _skip_audit.reset(self._token)
+        return False
 
 AUDITED_MODELS = [BankAccount, BankAccountInstance, Bill, DueBill, Status, Recurrence, Category]
 
@@ -62,7 +77,7 @@ def cache_old_instance(sender, instance, **kwargs):
 
 @receiver(post_save)
 def log_save(sender, instance, created, **kwargs):
-    if sender not in AUDITED_MODELS:
+    if sender not in AUDITED_MODELS or _skip_audit.get():
         return
     user = get_current_user()
     user = resolve_user(user)
@@ -99,7 +114,7 @@ def cache_delete_instance(sender, instance, **kwargs):
 
 @receiver(post_delete)
 def log_delete(sender, instance, **kwargs):
-    if sender not in AUDITED_MODELS:
+    if sender not in AUDITED_MODELS or _skip_audit.get():
         return
     user = get_current_user()
     user = resolve_user(user)

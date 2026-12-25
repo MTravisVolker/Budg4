@@ -1,6 +1,10 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+@plugin "daisyui";
+
+@theme {
+  --max-width-custom: 3440px;
+}
 
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;

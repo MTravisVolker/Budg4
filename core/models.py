@@ -88,6 +88,16 @@ class DueBill(models.Model):
     def __str__(self):
         return f"{self.bill.name} ({self.due_date})"
 
+class AccountProfile(models.Model):
+    """Per-account choices that are not part of Django's user record."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='account_profile')
+    ai_chat_enabled = models.BooleanField(default=False)
+    ai_consent_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f'Profile for {self.user}'
+
+
 class AuditLog(models.Model):
     """Logs key events and changes for auditing purposes."""
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)

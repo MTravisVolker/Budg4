@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 
 from core.ai.grok import answer_with_grok
 from core.ai.tools import bills_missing_from_period
-from core.models import BankAccount, Bill, DueBill
+from core.models import AccountProfile, BankAccount, Bill, DueBill
 
 
 class MissingBillsTests(TestCase):
@@ -91,6 +91,17 @@ class AiChatApiTests(TestCase):
         )
         self.client = APIClient()
         self.client.force_authenticate(self.user)
+        AccountProfile.objects.create(user=self.user, ai_chat_enabled=True)
+
+    def test_chat_stays_off_until_the_user_agrees(self):
+        self.user.account_profile.ai_chat_enabled = False
+        self.user.account_profile.save(update_fields=['ai_chat_enabled'])
+        response = self.client.post('/api/ai/chat/', {
+            'provider': 'grok',
+            'api_key': 'secret-key',
+            'messages': [{'role': 'user', 'content': 'What is missing?'}],
+        }, format='json')
+        self.assertEqual(response.status_code, 403)
 
     def test_requires_a_key(self):
         response = self.client.post('/api/ai/chat/', {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import './App.css';
-import { Routes, Route, NavLink, Navigate, useNavigate } from 'react-router-dom';
+import { Routes, Route, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import BillsPage from './BillsPage';
 import StatusesPage from './StatusesPage';
 import RecurrencesPage from './RecurrencesPage';
@@ -12,6 +12,8 @@ import React from 'react';
 import { installSessionRefresh } from './api/client';
 import TurnstileWidget from './components/TurnstileWidget';
 import ChangePasswordModal from './components/ChangePasswordModal';
+import AccountPanel from './AccountPanel';
+import { ForgotPasswordPage, PrivacyPage, ResetPasswordPage, SignupPage, TermsPage } from './PublicPages';
 
 const SESSION = 'session';
 
@@ -41,6 +43,7 @@ function AppContent() {
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
   const configureRef = React.useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const location = useLocation();
 
   React.useEffect(() => {
     if (!configureOpen) return;
@@ -138,6 +141,11 @@ function AppContent() {
   }
 
   if (session !== 'in') {
+    if (location.pathname === '/privacy') return <PrivacyPage />;
+    if (location.pathname === '/terms') return <TermsPage />;
+    if (location.pathname === '/signup') return <SignupPage />;
+    if (location.pathname === '/forgot-password') return <ForgotPasswordPage />;
+    if (location.pathname === '/reset-password') return <ResetPasswordPage />;
     return (
       <div className="min-h-screen flex items-center justify-center bg-base-200">
         <div className="card-body w-full max-w-md">
@@ -175,6 +183,15 @@ function AppContent() {
             <button type="submit" className="btn btn-primary" disabled={!humanToken || submitting}>Login</button>
             {loginError && <div className="text-error text-center">{loginError}</div>}
           </form>
+          <p className="text-sm text-center mt-4">
+            <a href="/signup">Create an account</a>
+            {' · '}
+            <a href="/forgot-password">Forgot password</a>
+            {' · '}
+            <a href="/privacy">Privacy</a>
+            {' · '}
+            <a href="/terms">Terms</a>
+          </p>
         </div>
       </div>
     );
@@ -186,6 +203,7 @@ function AppContent() {
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-3xl font-bold">Budg</h1>
           <div className="flex gap-2">
+            <AccountPanel onDeleted={() => setSession('out')} />
             <button type="button" className="btn btn-outline" onClick={() => setShowPasswordModal(true)}>Password</button>
             <button onClick={handleLogout} className="btn btn-outline btn-error">Logout</button>
           </div>
@@ -231,6 +249,8 @@ function AppContent() {
           <Route path="/bankaccounts" element={<BankAccountsPage token={SESSION} />} />
           <Route path="/categories" element={<CategoriesPage token={SESSION} />} />
           <Route path="/recurrences" element={<RecurrencesPage token={SESSION} />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>

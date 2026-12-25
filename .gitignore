@@ -21,6 +21,7 @@ staticfiles/
 node_modules/
 dist/
 build/
+frontend/coverage/
 
 # System
 .DS_Store

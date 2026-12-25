@@ -213,7 +213,9 @@ class MonthPlanView(APIView):
 
         owned_bills = set(Bill.objects.filter(user=user).values_list('id', flat=True))
         owned_accounts = set(BankAccount.objects.filter(user=user).values_list('id', flat=True))
-        status_ids = set(Status.objects.values_list('id', flat=True))
+        visible = Q(user=user) | Q(user__isnull=True)
+        status_ids = set(Status.objects.filter(visible).values_list('id', flat=True))
+        recurrence_ids = set(Recurrence.objects.filter(visible).values_list('id', flat=True))
         created_dates = []
         created_bills = 0
         created_accounts = 0
@@ -235,6 +237,8 @@ class MonthPlanView(APIView):
                     if status is not None and int(status) not in status_ids:
                         raise ValueError('That status does not exist.')
                     recurrence = item.get('recurrence') or None
+                    if recurrence is not None and int(recurrence) not in recurrence_ids:
+                        raise ValueError('That recurrence is not yours.')
                     if DueBill.objects.filter(bill_id=bill_id, due_date=due_date).exists():
                         continue
                     DueBill.objects.create(
@@ -304,6 +308,9 @@ class AiChatView(APIView):
         answer_with = AI_PROVIDERS.get(provider)
         if answer_with is None:
             return Response({'detail': 'That AI provider is not available yet.'}, status=400)
+        profile = getattr(request.user, 'account_profile', None)
+        if profile is None or not profile.ai_chat_enabled:
+            return Response({'detail': 'Turn on AI chat before sending a question. Your bills are sent to xAI only after you agree.'}, status=403)
         api_key = str(request.data.get('api_key') or '').strip()
         if not api_key:
             return Response({'detail': 'Add your Grok API key to chat.'}, status=400)

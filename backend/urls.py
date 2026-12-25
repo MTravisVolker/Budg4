@@ -21,6 +21,10 @@ from django.contrib import admin
 from django.http import FileResponse, Http404
 from django.urls import path, include, re_path
 from rest_framework.routers import DefaultRouter
+from core.account_views import (
+    AccountDeleteView, AccountEmailView, AccountExportView, AiConsentView,
+    PasswordResetConfirmView, PasswordResetRequestView, SignupView, SiteConfigView,
+)
 from core.auth_views import (
     ChangePasswordView, CookieLoginView, CookieLogoutView, CookieRefreshView, CsrfView, SessionView,
     TurnstileConfigView,
@@ -53,6 +57,14 @@ urlpatterns = [
     path('api/token/refresh/', CookieRefreshView.as_view(), name='token_refresh'),
     path('api/token/logout/', CookieLogoutView.as_view(), name='token_logout'),
     path('api/account/password/', ChangePasswordView.as_view(), name='change_password'),
+    path('api/account/signup/', SignupView.as_view(), name='signup'),
+    path('api/account/email/', AccountEmailView.as_view(), name='account_email'),
+    path('api/account/export/', AccountExportView.as_view(), name='account_export'),
+    path('api/account/delete/', AccountDeleteView.as_view(), name='account_delete'),
+    path('api/account/ai-consent/', AiConsentView.as_view(), name='ai_consent'),
+    path('api/account/password-reset/', PasswordResetRequestView.as_view(), name='password_reset'),
+    path('api/account/password-reset/confirm/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
+    path('api/site/', SiteConfigView.as_view(), name='site_config'),
 ]
 
 if settings.ADMIN_ENABLED:

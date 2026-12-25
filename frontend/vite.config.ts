@@ -13,10 +13,10 @@ export default defineConfig({
     headers: {
       'Content-Security-Policy': [
         "default-src 'self'",
-        `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net ${turnstile}`,
-        "style-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'",
+        `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${turnstile}`,
+        "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data:",
-        "font-src 'self' https://cdn.jsdelivr.net",
+        "font-src 'self'",
         `connect-src 'self' ws: wss: ${turnstile}`,
         `frame-src ${turnstile}`,
         "base-uri 'self'",
@@ -32,10 +32,10 @@ export default defineConfig({
     headers: {
       'Content-Security-Policy': [
         "default-src 'self'",
-        `script-src 'self' https://cdn.jsdelivr.net ${turnstile}`,
-        "style-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'",
+        `script-src 'self' ${turnstile}`,
+        "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data:",
-        "font-src 'self' https://cdn.jsdelivr.net",
+        "font-src 'self'",
         `connect-src 'self' ${turnstile}`,
         `frame-src ${turnstile}`,
         "base-uri 'self'",
@@ -47,6 +47,6 @@ export default defineConfig({
     },
   },
   build: {
-    sourcemap: true,
+    sourcemap: false,
   },
 })

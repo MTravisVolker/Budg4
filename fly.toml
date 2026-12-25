@@ -31,3 +31,4 @@ primary_region = "sjc"
 [mounts]
   source = "budg_data"
   destination = "/data"
+  snapshot_retention = 60

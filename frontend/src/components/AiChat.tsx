@@ -19,8 +19,18 @@ export default function AiChat({ token: _token }: { token: string }) {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [allowed, setAllowed] = useState(false);
+  const [consentLoaded, setConsentLoaded] = useState(false);
   const threadRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    axios.get('/api/account/ai-consent/')
+      .then((response) => setAllowed(Boolean(response.data.ai_chat_enabled)))
+      .catch(() => setError('AI chat permission could not be loaded.'))
+      .finally(() => setConsentLoaded(true));
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -51,6 +61,10 @@ export default function AiChat({ token: _token }: { token: string }) {
   const ask = async (question: string) => {
     const content = question.trim();
     if (!_token || !content || sending) return;
+    if (!allowed) {
+      setError('Turn on AI chat before sending a question.');
+      return;
+    }
     if (!apiKey) {
       setEditingKey(true);
       setError('Add your Grok API key first. It stays in this tab until you refresh.');
@@ -93,7 +107,23 @@ export default function AiChat({ token: _token }: { token: string }) {
             <button type="button" className="btn btn-sm btn-ghost btn-circle" onClick={() => setOpen(false)} aria-label="Close chat">✕</button>
           </header>
           <div className="border-b border-base-300 px-4 py-2 text-sm">
-            {editingKey ? (
+            {consentLoaded && !allowed && (
+              <div className="flex flex-col gap-2">
+                <p>AI chat sends the question and the budget records needed to answer it to xAI. Budg does not store your Grok key.</p>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => {
+                    axios.post('/api/account/ai-consent/', { enabled: true })
+                      .then(() => setAllowed(true))
+                      .catch(() => setError('AI chat could not be turned on.'));
+                  }}
+                >
+                  Turn on AI chat
+                </button>
+              </div>
+            )}
+            {allowed && editingKey ? (
               <form className="flex flex-col gap-2" onSubmit={event => { event.preventDefault(); saveKey(); }}>
                 <label className="font-medium" htmlFor="grok-api-key">Grok API key</label>
                 <div className="flex gap-2">
@@ -116,12 +146,12 @@ export default function AiChat({ token: _token }: { token: string }) {
                   )}
                 </div>
               </form>
-            ) : (
+            ) : allowed ? (
               <div className="flex items-center justify-between gap-2">
                 <span>Grok key saved for this tab</span>
                 <button type="button" className="btn btn-xs btn-ghost" onClick={() => setEditingKey(true)}>Change</button>
               </div>
-            )}
+            ) : null}
           </div>
           <div ref={threadRef} className="flex min-h-40 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
             {messages.length === 0 && (

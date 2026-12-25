@@ -11,6 +11,7 @@ from datetime import timedelta
 
 from django.core.exceptions import ImproperlyConfigured
 
+from core.headers import add_static_security_headers
 from core.turnstile import resolve_keys
 
 
@@ -173,6 +174,7 @@ REST_FRAMEWORK = {
         'login': '5/min',
         'refresh': '30/min',
         'password': '5/min',
+        'signup': '5/min',
         'ai': '10/min',
     },
     'NUM_PROXIES': int(os.environ.get('NUM_PROXIES', '0' if DEBUG else '1')),
@@ -230,7 +232,10 @@ if FLY_APP_NAME:
 FRONTEND_DIST = BASE_DIR / 'frontend' / 'dist'
 if FRONTEND_DIST.exists():
     WHITENOISE_ROOT = FRONTEND_DIST
-    WHITENOISE_INDEX_FILE = True
+    # Django serves index.html so the page gets the same security headers as the API.
+    WHITENOISE_INDEX_FILE = False
+WHITENOISE_ALLOW_ALL_ORIGINS = False
+WHITENOISE_ADD_HEADERS_FUNCTION = add_static_security_headers
 CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = 'Lax'
 SESSION_COOKIE_SAMESITE = 'Lax'
@@ -249,6 +254,26 @@ if not DEBUG:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     # The preload flag is safe to send. Submit the domain only after every subdomain serves HTTPS.
     SECURE_HSTS_PRELOAD = True
+
+SUPPORT_EMAIL = os.environ.get('SUPPORT_EMAIL', '').strip()
+PUBLIC_ORIGIN = os.environ.get('PUBLIC_ORIGIN', '').strip()
+if not PUBLIC_ORIGIN:
+    PUBLIC_ORIGIN = 'http://localhost:5173' if DEBUG else ''
+    if not DEBUG and FLY_APP_NAME:
+        PUBLIC_ORIGIN = f'https://{FLY_APP_NAME}.fly.dev'
+
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '').strip()
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '').strip()
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = _flag('EMAIL_USE_TLS', True)
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', SUPPORT_EMAIL or 'budg@localhost')
+if DEBUG and not EMAIL_HOST:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+PASSWORD_RESET_AVAILABLE = bool(DEBUG or EMAIL_HOST)
+PASSWORD_RESET_TIMEOUT = 60 * 60
 
 LOGGING = {
     'version': 1,

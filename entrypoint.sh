@@ -1,6 +1,10 @@
 #!/bin/sh
 set -e
 mkdir -p /data
+if [ "$(id -u)" = "0" ]; then
+  chown -R budg:budg /data
+  exec su -s /bin/sh budg -c 'exec /app/entrypoint.sh'
+fi
 if [ -f /data/import.sqlite3 ]; then
   rm -f /data/db.sqlite3
   mv /data/import.sqlite3 /data/db.sqlite3
